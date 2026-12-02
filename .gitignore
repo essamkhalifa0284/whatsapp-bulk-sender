@@ -1,0 +1,13 @@
+# نظام التشغيل
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# محررات
+.vscode/
+.idea/
+*.swp
+
+# قوائم أرقام حقيقية — لا تُرفع أبدًا
+*.csv
+numbers*.txt

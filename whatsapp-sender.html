@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرسل واتساب الجماعي</title>
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#fff; --text:#1d2b26; --muted:#6b7a74; --line:#dfe5e2;
+    --green:#1fa855; --green-d:#178a45; --amber:#c98a00; --red:#c93b3b; --chip:#eef7f1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111816; --card:#1a2420; --text:#e6eeea; --muted:#93a39c; --line:#2b3833; --chip:#1f3229; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.5rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  .hint{color:var(--muted);font-size:.85rem;margin:4px 0 0}
+  textarea,input,select{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px}
+  textarea{min-height:180px;resize:vertical}
+  input[type=checkbox]{width:auto}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row > *{flex:1}
+  button{font:inherit;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:var(--chip);color:var(--text)}
+  button.primary{background:var(--green);color:#fff;font-weight:700}
+  button.primary:hover{background:var(--green-d)}
+  button.big{font-size:1.15rem;padding:14px 22px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .stat{background:var(--chip);border-radius:8px;padding:6px 12px;font-size:.9rem}
+  .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 14px}
+  .bar > div{height:100%;background:var(--green);width:0;transition:width .3s}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+  td.num{direction:ltr;text-align:right;font-family:Consolas,monospace}
+  .st-sent{color:var(--green);font-weight:600}
+  .st-pending{color:var(--muted)}
+  .st-skip{color:var(--amber)}
+  tr.current{background:var(--chip)}
+  .warn{border-inline-start:4px solid var(--amber);padding:10px 12px;background:var(--card);border-radius:8px;margin-bottom:16px;font-size:.9rem}
+  .invalid{color:var(--red);font-size:.85rem;margin-top:8px;word-break:break-all}
+  .tablebox{max-height:420px;overflow:auto;margin-top:10px}
+  .preview{white-space:pre-wrap;background:var(--chip);border-radius:8px;padding:10px;font-size:.9rem;margin-top:8px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>مرسل واتساب الجماعي</h1>
+  <p class="sub">أدخل الأرقام والرسالة مرة واحدة، ثم اضغط «إرسال التالي» — تنفتح محادثة كل رقم والرسالة جاهزة، وأنت تضغط إرسال في واتساب.</p>
+
+  <div class="warn">
+    ⚠️ أرسل فقط لعملاء يعرفونك أو وافقوا على استلام رسائلك. واتساب يحظر الأرقام التي يُبلَّغ عنها كـ"مزعج" بكثرة.
+    اترك فاصلاً بسيطاً بين الرسائل، وابدأ بأعداد صغيرة يومياً إن كان الرقم جديداً.
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <label for="numbers">الأرقام</label>
+      <textarea id="numbers" placeholder="0501234567
+0559876543, أحمد
+966541112233, محمد"></textarea>
+      <p class="hint">رقم في كل سطر. يمكنك إضافة الاسم بعد فاصلة. يمكن اللصق مباشرة من Excel (عمودين: رقم | اسم).</p>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label for="cc">رمز الدولة الافتراضي</label>
+          <input id="cc" value="966" inputmode="numeric">
+        </div>
+        <div>
+          <label for="csv">أو استيراد ملف CSV/TXT</label>
+          <input id="csv" type="file" accept=".csv,.txt">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="msg">نص الرسالة</label>
+      <textarea id="msg" placeholder="السلام عليكم {الاسم} 👋
+عرض خاص لفترة محدودة..."></textarea>
+      <p class="hint">اكتب <b>{الاسم}</b> ليُستبدل باسم كل شخص (إن وُجد).</p>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label for="mode">طريقة الفتح</label>
+          <select id="mode">
+            <option value="web">واتساب ويب (في نفس التبويب)</option>
+            <option value="app">تطبيق واتساب على الجهاز</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <button class="primary" id="build">تجهيز القائمة</button>
+    <button id="reset">مسح كل شيء</button>
+  </div>
+  <div id="invalid" class="invalid"></div>
+
+  <div class="card hidden" id="queueCard" style="margin-top:16px">
+    <div class="row" style="align-items:flex-end">
+      <button class="primary big" id="next">▶ إرسال التالي</button>
+      <button id="skip">تخطي</button>
+      <button id="export">تصدير غير المُرسَل</button>
+    </div>
+    <p class="hint">اختصار: اضغط <b>Enter</b> هنا لفتح التالي. بعد الإرسال في واتساب ارجع لهذه الصفحة واضغط مرة أخرى.</p>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="stats">
+      <span class="stat">الإجمالي: <b id="sTotal">0</b></span>
+      <span class="stat">تم فتحها: <b id="sSent">0</b></span>
+      <span class="stat">متبقي: <b id="sLeft">0</b></span>
+      <span class="stat">متخطى: <b id="sSkip">0</b></span>
+    </div>
+    <div id="previewBox"></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>#</th><th>الرقم</th><th>الاسم</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'wa-bulk-sender-v1';
+let state = { list: [], msg: '', cc: '966', mode: 'web' };
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({...state, numbersRaw:$('numbers').value})); }catch(e){} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if(!s) return;
+    state = { list: s.list || [], msg: s.msg || '', cc: s.cc || '966', mode: s.mode || 'web' };
+    $('numbers').value = s.numbersRaw || '';
+    $('msg').value = state.msg; $('cc').value = state.cc; $('mode').value = state.mode;
+    if(state.list.length) render();
+  }catch(e){}
+}
+
+function normalize(raw, cc){
+  const ar = '٠١٢٣٤٥٦٧٨٩', fa = '۰۱۲۳۴۵۶۷۸۹';
+  let d = String(raw).replace(/[٠-٩]/g, c => ar.indexOf(c)).replace(/[۰-۹]/g, c => fa.indexOf(c));
+  d = d.replace(/\D/g, '');
+  if(!d) return null;
+  if(d.startsWith('00')) d = d.slice(2);
+  else if(d.startsWith('0')) d = cc + d.slice(1);
+  else if(cc && !d.startsWith(cc) && d.length <= 10) d = cc + d;
+  if(d.length < 10 || d.length > 15) return null;
+  return d;
+}
+
+function parse(text, cc){
+  const out = [], bad = [], seen = new Set();
+  text.split(/\r?\n|;/).forEach(line => {
+    line = line.trim(); if(!line) return;
+    const parts = line.split(/[,\t،]/);
+    // the phone is the first part that contains digits; the rest is the name
+    let numIdx = parts.findIndex(p => /[0-9٠-٩۰-۹]{6,}/.test(p.replace(/[\s\-()+]/g,'')));
+    if(numIdx < 0){ bad.push(line); return; }
+    const n = normalize(parts[numIdx], cc);
+    if(!n){ bad.push(line); return; }
+    if(seen.has(n)) return;
+    seen.add(n);
+    const name = parts.filter((_,i)=>i!==numIdx).join(' ').trim();
+    out.push({ n, name, st: 'pending' });
+  });
+  return { out, bad };
+}
+
+function personalize(msg, name){
+  return msg.replace(/\{\s*(الاسم|name)\s*\}/g, name || '').replace(/[ \t]+\n/g,'\n').replace(/ {2,}/g,' ');
+}
+
+function link(item){
+  const text = encodeURIComponent(personalize(state.msg, item.name));
+  return state.mode === 'app'
+    ? `whatsapp://send?phone=${item.n}&text=${text}`
+    : `https://web.whatsapp.com/send?phone=${item.n}&text=${text}`;
+}
+
+function openItem(i){
+  const item = state.list[i]; if(!item) return;
+  if(state.mode === 'app') window.location.href = link(item);
+  else window.open(link(item), 'wa_sender_tab');
+  item.st = 'sent'; save(); render();
+}
+
+function nextIndex(){ return state.list.findIndex(x => x.st === 'pending'); }
+
+function render(){
+  $('queueCard').classList.remove('hidden');
+  const total = state.list.length;
+  const sent = state.list.filter(x=>x.st==='sent').length;
+  const skip = state.list.filter(x=>x.st==='skip').length;
+  const left = total - sent - skip;
+  $('sTotal').textContent = total; $('sSent').textContent = sent;
+  $('sLeft').textContent = left; $('sSkip').textContent = skip;
+  $('bar').style.width = total ? ((sent+skip)/total*100)+'%' : '0';
+  const ni = nextIndex();
+  $('next').disabled = ni < 0; $('skip').disabled = ni < 0;
+  $('next').textContent = ni < 0 ? '✔ انتهت القائمة' : `▶ إرسال التالي (${ni+1} من ${total})`;
+  $('previewBox').innerHTML = '';
+  if(ni >= 0){
+    const p = document.createElement('div'); p.className='preview';
+    p.textContent = personalize(state.msg, state.list[ni].name) || '(الرسالة فارغة)';
+    $('previewBox').appendChild(p);
+  }
+  const tb = $('tbody'); tb.innerHTML = '';
+  const label = { pending:'بانتظار', sent:'تم الفتح', skip:'متخطى' };
+  state.list.forEach((x,i) => {
+    const tr = document.createElement('tr'); if(i===ni) tr.className='current';
+    tr.innerHTML = `<td>${i+1}</td><td class="num">+${x.n}</td><td></td><td class="st-${x.st}">${label[x.st]}</td><td><button data-i="${i}">فتح</button></td>`;
+    tr.children[2].textContent = x.name;
+    tb.appendChild(tr);
+  });
+}
+
+$('build').onclick = () => {
+  state.cc = $('cc').value.replace(/\D/g,'');
+  state.msg = $('msg').value; state.mode = $('mode').value;
+  if(!state.msg.trim()){ alert('اكتب نص الرسالة أولاً'); return; }
+  const { out, bad } = parse($('numbers').value, state.cc);
+  if(!out.length){ alert('لم يتم العثور على أرقام صحيحة'); return; }
+  if(state.list.length && !confirm('سيتم إنشاء قائمة جديدة وفقدان التقدم الحالي. متابعة؟')) return;
+  state.list = out;
+  $('invalid').textContent = bad.length ? `تم تجاهل ${bad.length} سطر غير صالح: ${bad.slice(0,10).join(' | ')}${bad.length>10?' ...':''}` : '';
+  save(); render();
+};
+$('next').onclick = () => { const i = nextIndex(); if(i>=0) openItem(i); };
+$('skip').onclick = () => { const i = nextIndex(); if(i>=0){ state.list[i].st='skip'; save(); render(); } };
+$('tbody').onclick = e => { const b = e.target.closest('button[data-i]'); if(b) openItem(+b.dataset.i); };
+$('msg').oninput = () => { state.msg = $('msg').value; save(); if(state.list.length) render(); };
+$('mode').onchange = () => { state.mode = $('mode').value; save(); };
+$('reset').onclick = () => {
+  if(!confirm('مسح الأرقام والرسالة والتقدم؟')) return;
+  state = { list: [], msg: '', cc: $('cc').value, mode: $('mode').value };
+  $('numbers').value=''; $('msg').value=''; $('invalid').textContent='';
+  $('queueCard').classList.add('hidden'); save();
+};
+$('export').onclick = () => {
+  const rows = state.list.filter(x=>x.st!=='sent').map(x => x.n + (x.name ? ','+x.name : ''));
+  const blob = new Blob(['﻿'+rows.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'remaining-numbers.csv'; a.click();
+};
+$('csv').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { $('numbers').value = ($('numbers').value.trim() ? $('numbers').value.trim()+'\n' : '') + r.result; save(); };
+  r.readAsText(f, 'utf-8');
+};
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !['TEXTAREA','INPUT','SELECT','BUTTON'].includes(document.activeElement.tagName)){
+    e.preventDefault(); $('next').click();
+  }
+});
+load();
+</script>
+</body>
+</html>
